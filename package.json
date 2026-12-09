@@ -1,0 +1,38 @@
+{
+  "name": "diji-soko",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Diji-Soko Marketplace",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "media-service"
+  ],
+  "scripts": {
+    "dev": "concurrently -n auth,gateway -c cyan,magenta \"npm:dev:auth\" \"npm:dev:gateway\"",
+    "dev:gateway": "npm run dev -w api-gateway",
+    "dev:auth": "npm run dev -w auth-service",
+    "dev:task": "npm run dev -w task-service",
+    "dev:media": "npm run dev -w media-service",
+    "dev:workflow": "npm run dev -w workflow-service",
+    "db:migrate": "tsx scripts/db-migrate.ts",
+    "kafka:up": "docker compose -f docker/docker-compose.yml up -d",
+    "kafka:down": "docker compose -f docker/docker-compose.yml down",
+    "kafka:logs": "docker compose -f docker/docker-compose.yml logs -f kafka"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "concurrently": "^9.2.5",
+    "tsx": "^4.23.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.0",
+    "dotenv": "^18.0.7",
+    "jsonwebtoken": "^9.0.3",
+    "ws": "^8.22.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
