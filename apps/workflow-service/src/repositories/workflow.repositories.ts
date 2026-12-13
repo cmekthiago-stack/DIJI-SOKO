@@ -3,20 +3,26 @@ import { Workflow } from "../utils/types";
 import { getPool } from "shared";
 
 export async function createWorkflow(input: {
-  taskId: string;
+  productId: string;
   eventType: string;
   message: string;
   createdBy: string;
 }): Promise<Workflow> {
   const result = await getPool().query<Workflow>(
     `
-    INSERT INTO task_workflows
-      (task_id, event_type, message, created_by)
+    INSERT INTO product_workflows
+      (product_id, event_type, message, created_by)
     VALUES ($1, $2, $3, $4)
-    RETURNING id, task_id, event_type, message, created_by, created_at
+    RETURNING
+      id,
+      product_id,
+      event_type,
+      message,
+      created_by,
+      created_at
     `,
     [
-      input.taskId,
+      input.productId,
       input.eventType,
       input.message,
       input.createdBy,
@@ -26,32 +32,38 @@ export async function createWorkflow(input: {
   return result.rows[0];
 }
 
-export async function listWorkflowsByTaskId(
-  taskId: string
+export async function listWorkflowsByProductId(
+  productId: string
 ): Promise<Workflow[]> {
   const result = await getPool().query<Workflow>(
     `
-    SELECT id, task_id, event_type, message, created_by, created_at
-    FROM task_workflows
-    WHERE task_id = $1
+    SELECT
+      id,
+      product_id,
+      event_type,
+      message,
+      created_by,
+      created_at
+    FROM product_workflows
+    WHERE product_id = $1
     ORDER BY created_at DESC
     `,
-    [taskId]
+    [productId]
   );
 
   return result.rows;
 }
 
-export async function findTaskOwner(
-  taskId: string
-): Promise<{ created_by: string } | null> {
-  const result = await getPool().query<{ created_by: string }>(
+export async function findProductOwner(
+  productId: string
+): Promise<{ seller_id: string } | null> {
+  const result = await getPool().query<{ seller_id: string }>(
     `
-    SELECT created_by
-    FROM tasks
+    SELECT seller_id
+    FROM products
     WHERE id = $1
     `,
-    [taskId]
+    [productId]
   );
 
   return result.rows[0] ?? null;

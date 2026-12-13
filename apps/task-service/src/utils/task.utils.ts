@@ -1,13 +1,17 @@
+
 import { Task } from "./types";
 
-
-export function convertToPublicTask(task: Task){
-return {
-  id: task.id,
-  title: task.title,
-  status: task.status,
-  createdBy:task.created_by,
-  createdAt: task.created_at,
-  updatedAt: task.updated_at
-};
+export function convertToPublicTask(product: Task) {
+  return {
+    id: product.id,
+    title: product.title,
+    description: product.description,
+    price: product.price,
+    condition: product.condition,
+    categoryId: product.category_id,
+    sellerId: product.seller_id,
+    status: product.status,
+    createdAt: product.created_at,
+    updatedAt: product.updated_at,
+  };
 }

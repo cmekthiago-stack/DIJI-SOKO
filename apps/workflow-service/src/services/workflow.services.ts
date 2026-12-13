@@ -1,28 +1,35 @@
 
-import { createConsumer, logger, runConsumer, TOPICS, AppError } from "shared";
+import {
+  createConsumer,
+  logger,
+  runConsumer,
+  TOPICS,
+  AppError,
+} from "shared";
+
 import type { DomainEvent } from "../utils/types";
 import * as workflowRepo from "../repositories/workflow.repositories";
 import { convertToPublicWorkflow } from "../utils/workflow.utils";
 
 async function handleDomainEvent(rawData: DomainEvent) {
-  if (!rawData.eventType || !rawData.taskId || !rawData.userId) {
+  if (!rawData.eventType || !rawData.productId || !rawData.userId) {
     logger.warn({ rawData }, "invalid domain event");
     return;
   }
 
   const workflow = await workflowRepo.createWorkflow({
-    taskId: rawData.taskId,
+    productId: rawData.productId,
     eventType: rawData.eventType,
     message: rawData.message || rawData.eventType,
     createdBy: rawData.userId,
-  })
+  });
 
   logger.info(
     {
       workflowId: workflow.id,
       eventType: workflow.event_type,
     },
-    "workflow row created",
+    "product workflow row created",
   );
 }
 
@@ -32,7 +39,6 @@ export async function startKafka() {
     "workflow-service-group",
   );
 
-  // run consumer
   void runConsumer(
     consumer,
     [TOPICS.TASK_EVENTS, TOPICS.MEDIA_EVENTS],
@@ -50,25 +56,21 @@ export async function startKafka() {
 }
 
 export async function listWorkflowsByTask(
-  taskId: string,
+  productId: string,
   userId: string,
   role: string,
 ) {
-  const task = await workflowRepo.findTaskOwner(taskId);
+  const product = await workflowRepo.findProductOwner(productId);
 
-  if (!task) {
-    throw new AppError("Task not found", 404);
+  if (!product) {
+    throw new AppError("Product not found", 404);
   }
 
-  console.log(role, task.created_by, userId, "task.created_by");
-
-  if (role !== "ADMIN" && task.created_by !== userId) {
-    console.log("logging here....");
-
-    throw new AppError("forbidden", 403);
+  if (role !== "ADMIN" && product.seller_id !== userId) {
+    throw new AppError("Forbidden", 403);
   }
 
-  const rows = await workflowRepo.listWorkflowsByTaskId(taskId);
+  const rows = await workflowRepo.listWorkflowsByProductId(productId);
 
   return rows.map(convertToPublicWorkflow);
 }

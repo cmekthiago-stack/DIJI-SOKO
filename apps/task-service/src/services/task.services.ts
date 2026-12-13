@@ -4,11 +4,10 @@ import { convertToPublicTask } from "../utils/task.utils";
 import { AppError } from "shared";
 import { publishTaskEvent } from "../kafka"
 export async function createTask(input: createTaskInput, userId: string) {
-  const newlyCreatedTask = await taskRepository.createTask({
-    title : input.title,
-    createdBy: userId
-  });
-
+const newlyCreatedTask = await taskRepository.createTask({
+  product: input,
+  sellerId: userId
+});
   await publishTaskEvent(newlyCreatedTask.id, userId)
   
   // TODO: implement task creation logic
@@ -31,24 +30,34 @@ export async function getSingleTask(id: string, userId: string, role: string){
     throw new AppError("Task not found", 404)
   }
 
-  if(role !== "ADMIN" && task.created_by !== userId){
+  if(role !== "ADMIN" && task.seller_id !== userId){
     throw new AppError("Forbidden", 403)
   }
   return convertToPublicTask(task)
 }
 
-export async function deleteSingleTask(id: string, userId: string, role: string){
-  if(role !== "ADMIN"){
-    throw new AppError("Forbidden", 403)
-  }
-  const task = await taskRepository.findSingleTaskById(id)
-  if(!task){
-    throw new AppError("Task not found", 404)
+export async function deleteSingleTask(
+  id: string,
+  userId: string,
+  role: string
+) {
+  const task = await taskRepository.findSingleTaskById(id);
+
+  if (!task) {
+    throw new AppError("Product not found", 404);
   }
 
-  await taskRepository.deleteSingleTaskById(id)
+  if (role !== "ADMIN" && task.seller_id !== userId) {
+    throw new AppError("Forbidden", 403);
+  }
 
-  return {id}
+  if (task.status === "REMOVED") {
+    throw new AppError("Product has already been removed", 400);
+  }
+
+  await taskRepository.deleteSingleTaskById(id);
+
+  return { id };
 }
 
 export async function patchSingleTask(
@@ -63,7 +72,7 @@ export async function patchSingleTask(
     throw new AppError("Task not found", 404)
   }
 
-  if(role !== "ADMIN" && task.created_by !== userId){
+  if(role !== "ADMIN" && task.seller_id !== userId){
     throw new AppError("Forbidden", 403)
   }
 

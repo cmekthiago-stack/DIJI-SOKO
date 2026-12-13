@@ -13,14 +13,15 @@ async function main() {
       SELECT table_name
       FROM information_schema.tables
       WHERE table_schema = 'public'
-        AND table_name IN (
-          'categories',
-          'products',
-          'product_images',
-          'product_workflows',
-          'orders',
-          'payments'
-        )
+AND table_name IN (
+  'users',
+  'categories',
+  'products',
+  'product_images',
+  'product_workflows',
+  'orders',
+  'payments'
+)
       ORDER BY table_name
     `);
 

@@ -1,16 +1,25 @@
-import {z} from 'zod'
 
+import { z } from "zod";
 
 export const createTaskSchema = z.object({
-    title: z.string().min(5, 'Title is required'),
-})
+  title: z.string().trim().min(1, "Product title is required"),
+  description: z.string().trim().min(1, "Product description is required"),
+  price: z.number().positive("Price must be greater than zero"),
+  condition: z.enum(["NEW", "USED"]),
+  category_id: z.string().uuid("A valid category ID is required"),
+});
 
 export const patchTaskSchema = z.object({
-    title: z.string().min(5, 'Title must be at least 5 characters long').optional(),
-    status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']).optional(),
-}).refine((input) => input.title !== undefined || input.status !== undefined, {
-    message: 'At least one field must be provided',
-})
+  title: z.string().trim().min(1).optional(),
+  description: z.string().trim().min(1).optional(),
+  price: z.number().positive().optional(),
+  condition: z.enum(["NEW", "USED"]).optional(),
+  category_id: z.string().uuid().optional(),
+  status: z.enum(["AVAILABLE", "RESERVED", "SOLD", "REMOVED"]).optional(),
+}).refine(
+  (input) => Object.keys(input).length > 0,
+  { message: "At least one field must be provided" }
+);
 
 export type createTaskInput = z.infer<typeof createTaskSchema>;
 export type patchTaskInput = z.infer<typeof patchTaskSchema>;

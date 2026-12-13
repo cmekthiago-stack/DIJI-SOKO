@@ -1,67 +1,136 @@
+
 import { Task } from "../utils/types";
-import { patchTaskInput } from "../schemas/task.schemas";
+import { patchTaskInput, createTaskInput } from "../schemas/task.schemas";
 import { getPool } from "shared";
 
-
 export async function createTask(input: {
-  title: string;
-  createdBy: string;
+  product: createTaskInput;
+  sellerId: string;
 }): Promise<Task> {
   const result = await getPool().query<Task>(
     `
-    INSERT INTO tasks (title, created_by)
-    VALUES ($1, $2)
-    RETURNING id, title, status, created_by, created_at, updated_at    
+    INSERT INTO products (
+      title,
+      description,
+      price,
+      condition,
+      category_id,
+      seller_id
+    )
+    VALUES ($1, $2, $3, $4, $5, $6)
+    RETURNING
+      id,
+      title,
+      description,
+      price,
+      condition,
+      category_id,
+      seller_id,
+      status,
+      created_at,
+      updated_at
     `,
-    [input.title, input.createdBy]
-  )
+    [
+      input.product.title,
+      input.product.description,
+      input.product.price,
+      input.product.condition,
+      input.product.category_id,
+      input.sellerId
+    ]
+  );
 
-  return result.rows[0]
+  return result.rows[0];
 }
-
-//user and admin - in this same function
 
 export async function listTasks(input: {
   userId: string;
   role: string;
 }): Promise<Task[]> {
-  if(input.role === "ADMIN"){  
+  if (input.role === "ADMIN") {
     const result = await getPool().query<Task>(
-    `
-    SELECT id, title, status, created_by, created_at, updated_at
-    FROM tasks 
-    ORDER BY created_at DESC
-    `,
+      `
+      SELECT
+        id,
+        title,
+        description,
+        price,
+        condition,
+        category_id,
+        seller_id,
+        status,
+        created_at,
+        updated_at
+      FROM products
+      ORDER BY created_at DESC
+      `
     );
-    return result.rows
+
+    return result.rows;
   }
+
   const result = await getPool().query<Task>(
     `
-    SELECT id, title, status, created_by, created_at, updated_at
-    FROM tasks
-    WHERE created_by = $1
+    SELECT
+      id,
+      title,
+      description,
+      price,
+      condition,
+      category_id,
+      seller_id,
+      status,
+      created_at,
+      updated_at
+    FROM products
+    WHERE seller_id = $1
     ORDER BY created_at DESC
     `,
     [input.userId]
-  )
+  );
 
-  return result.rows
+  return result.rows;
 }
 
-export async function findSingleTaskById(id: string): Promise<Task | null>{
+export async function findSingleTaskById(
+  id: string
+): Promise<Task | null> {
   const result = await getPool().query<Task>(
     `
-    SELECT id, title, status, created_by, created_at, updated_at
-    FROM tasks
-    WHERE id = $1   
+    SELECT
+      id,
+      title,
+      description,
+      price,
+      condition,
+      category_id,
+      seller_id,
+      status,
+      created_at,
+      updated_at
+    FROM products
+    WHERE id = $1
     `,
     [id]
   );
-  return result.rows[0]
+
+  return result.rows[0] ?? null;
 }
 
-export async function deleteSingleTaskById(id: string): Promise<boolean>{
-  const result = await getPool().query(`DELETE FROM tasks WHERE id = $1 `, [id]);
+export async function deleteSingleTaskById(
+  id: string
+): Promise<boolean> {
+  const result = await getPool().query(
+    `
+    UPDATE products
+    SET status = 'REMOVED',
+        updated_at = NOW()
+    WHERE id = $1
+      AND status <> 'REMOVED'
+    `,
+    [id]
+  );
+
   return (result.rowCount ?? 0) > 0;
 }
 
@@ -71,14 +140,38 @@ export async function patchSingleTaskById(
 ): Promise<Task | null> {
   const result = await getPool().query<Task>(
     `
-    UPDATE tasks
-    SET title = COALESCE($2, title),
-        status = COALESCE($3, status),
-        updated_at = NOW()
+    UPDATE products
+    SET
+      title = COALESCE($2, title),
+      description = COALESCE($3, description),
+      price = COALESCE($4, price),
+      condition = COALESCE($5, condition),
+      category_id = COALESCE($6, category_id),
+      status = COALESCE($7, status),
+      updated_at = NOW()
     WHERE id = $1
-    RETURNING id, title, status, created_by, created_at, updated_at
+    RETURNING
+      id,
+      title,
+      description,
+      price,
+      condition,
+      category_id,
+      seller_id,
+      status,
+      created_at,
+      updated_at
     `,
-    [id, input.title ?? null, input.status ?? null]
+    [
+      id,
+      input.title ?? null,
+      input.description ?? null,
+      input.price ?? null,
+      input.condition ?? null,
+      input.category_id ?? null,
+      input.status ?? null
+    ]
   );
+
   return result.rows[0] ?? null;
 }

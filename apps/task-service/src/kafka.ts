@@ -7,7 +7,7 @@ export async function initKafka() {
   producer = await createProducer("task-service");
 }
 
-export async function publishTaskEvent(taskId: string, userId: string) {
+export async function publishTaskEvent(productId: string, userId: string) {
   if (!producer) {
     throw new Error("Kafka producer has not been initialized");
   }
@@ -16,12 +16,12 @@ export async function publishTaskEvent(taskId: string, userId: string) {
     producer,
     TOPICS.TASK_EVENTS,
     {
-      eventType: "task.created",
-      taskId,
+      eventType: "product.created",
+      productId,
       userId,
-      message: "Task created successfully",
+      message: "Product created successfully",
       timestamp: new Date().toISOString(),
     },
-    taskId,
+    productId,
   );
 }

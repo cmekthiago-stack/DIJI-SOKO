@@ -1,17 +1,17 @@
 
-
 export type Workflow = {
   id: string;
-  task_id: string;
+  product_id: string;
   event_type: string;
   message: string;
   created_by: string;
   created_at: Date;
 };
 
-export type DomainEvent ={
+export type DomainEvent = {
   eventType?: string;
-  taskId?: string;
+  productId?: string;
   userId?: string;
   message?: string;
-}
+  timestamp?: string;
+};
