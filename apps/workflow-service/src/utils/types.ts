@@ -1,6 +1,7 @@
 
 export type Workflow = {
   id: string;
+  event_id: string | null;
   product_id: string;
   event_type: string;
   message: string;
@@ -9,6 +10,7 @@ export type Workflow = {
 };
 
 export type DomainEvent = {
+  eventId?: string;
   eventType?: string;
   productId?: string;
   userId?: string;

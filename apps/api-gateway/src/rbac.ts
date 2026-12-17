@@ -32,19 +32,19 @@ const rbacRules: RbacRule[] = [
     path: "/tasks",
     roles: ["USER", "ADMIN"],
   },
+{
+  method: "POST",
+  path: "/products/:productId/images",
+  roles: ["USER", "ADMIN"],
+},
   {
-    method: "POST",
-    path: "/tasks/:taskId/attachments",
+    method: "GET",
+    path: "/products/:productId/images",
     roles: ["USER", "ADMIN"],
   },
     {
     method: "POST",
     path: "/tasks/:taskId/workflows",
-    roles: ["USER", "ADMIN"],
-  },
-  {
-    method: "GET",
-    path: "/tasks/:taskId/attachments",
     roles: ["USER", "ADMIN"],
   },
   {
@@ -57,11 +57,11 @@ const rbacRules: RbacRule[] = [
   path: "/tasks/:id",
   roles: ["USER", "ADMIN"],
   },
-  {
+{
   method: "DELETE",
   path: "/tasks/:id",
-  roles: ["ADMIN"],
-  },
+  roles: ["USER", "ADMIN"],
+},
   {
     method: "PATCH",
     path: "/tasks/:id",

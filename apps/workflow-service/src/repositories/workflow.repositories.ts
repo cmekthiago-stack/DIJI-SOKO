@@ -3,18 +3,21 @@ import { Workflow } from "../utils/types";
 import { getPool } from "shared";
 
 export async function createWorkflow(input: {
+  eventId: string;
   productId: string;
   eventType: string;
   message: string;
   createdBy: string;
-}): Promise<Workflow> {
+}): Promise<Workflow | null> {
   const result = await getPool().query<Workflow>(
     `
     INSERT INTO product_workflows
-      (product_id, event_type, message, created_by)
-    VALUES ($1, $2, $3, $4)
+      (event_id, product_id, event_type, message, created_by)
+    VALUES ($1, $2, $3, $4, $5)
+    ON CONFLICT (event_id) DO NOTHING
     RETURNING
       id,
+      event_id,
       product_id,
       event_type,
       message,
@@ -22,6 +25,7 @@ export async function createWorkflow(input: {
       created_at
     `,
     [
+      input.eventId,
       input.productId,
       input.eventType,
       input.message,
@@ -29,7 +33,7 @@ export async function createWorkflow(input: {
     ]
   );
 
-  return result.rows[0];
+  return result.rows[0] ?? null;
 }
 
 export async function listWorkflowsByProductId(
@@ -39,6 +43,7 @@ export async function listWorkflowsByProductId(
     `
     SELECT
       id,
+      event_id,
       product_id,
       event_type,
       message,

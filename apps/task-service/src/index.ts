@@ -4,6 +4,7 @@ import express from 'express';
 import { httpLogger, successResponse, AppError, errorHandler, logger, requireGatewaySecret } from 'shared';
 import taskRoutes from './routes/task.routes';
 import { initKafka } from './kafka'
+import { startOutboxWorker } from './workers/outbox.worker';
 
 config({path: resolve(process.cwd(), ".env")});
 config({path: resolve(process.cwd(), "../../.env")}); 
@@ -29,18 +30,16 @@ app.use((_req, _res, next) => {
 
 app.use(errorHandler);
 
-async function initStartUp(){
-  try{
 
-    await initKafka()
-
-  }catch(err){
-    logger.error({err}, "Kafka producer init failed")
-  }
-
+async function initStartUp() {
   app.listen(PORT, () => {
-  logger.info(`Task service is running on port ${PORT}`);
+    logger.info(`Task service is running on port ${PORT}`);
   });
-}
+
+ void startOutboxWorker().catch((err) => {
+  logger.error({ err }, "Outbox worker stopped unexpectedly");
+})};
+
+
 initStartUp();
 

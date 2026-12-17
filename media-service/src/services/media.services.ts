@@ -1,62 +1,72 @@
-import { AppError } from "shared";
-import * as attachmentRepo from '../repositories/media.repositories'
-import { uploadBuffer } from "../utils/storage";
-import { convertToPublicMediaAttachment } from "../utils/media.utils";
-import { publishAttachmentEvent } from '../kafka';
 
-export async function assertTaskAccess(
-  taskId: string,
+import { AppError } from "shared";
+import * as mediaRepo from "../repositories/media.repositories";
+import { uploadBuffer } from "../utils/storage";
+import { publishProductImageEvent } from "../kafka";
+import { convertToPublicProductImage } from "../utils/media.utils";
+
+export async function assertProductAccess(
+  productId: string,
   userId: string,
   role: string
-){
-  const task = await attachmentRepo.findTaskAccess(taskId)
+) {
+  const product = await mediaRepo.findProductAccess(productId);
 
-  if(!task){
-    throw new AppError("Task not found", 404)
+  if (!product) {
+    throw new AppError("Product not found", 404);
   }
-  if(role !== "ADMIN" && task.created_by !== userId){
-    throw new AppError("Forbidden", 403)
+
+  if (role !== "ADMIN" && product.seller_id !== userId) {
+    throw new AppError("Forbidden", 403);
   }
 }
 
-
-
-export async function uploadAttachment(input: {
-  taskId: string;
+export async function uploadProductImage(input: {
+  productId: string;
   userId: string;
   role: string;
-  file?: Express.Multer.File 
+  file?: Express.Multer.File;
 }) {
-  if(!input.file){
-    throw new AppError("Image file is needed", 400)
+  if (!input.file) {
+    throw new AppError("Image file is needed", 400);
   }
-  await assertTaskAccess(input.taskId, input.userId, input.role)
+
+  await assertProductAccess(
+    input.productId,
+    input.userId,
+    input.role
+  );
 
   const uploaded = await uploadBuffer(
     input.file.buffer,
     input.file.mimetype as "image/jpeg"
-  )
+  );
 
-  const attachment = await attachmentRepo.createAttachment({
-    taskId: input.taskId,    
+  const image = await mediaRepo.createProductImage({
+    productId: input.productId,
     imageUrl: uploaded.imageUrl,
     publicId: uploaded.publicId,
     uploadedBy: input.userId,
-  })
+  });
 
-  await publishAttachmentEvent(input.taskId, input.userId);
+await publishProductImageEvent(input.productId, input.userId);
 
-  return convertToPublicMediaAttachment(attachment)
-  
+  return convertToPublicProductImage(image);
 }
- 
-export async function listAttachments(input: {
-  taskId: string,
-  userId: string,
-  role: string
-}) {
-  await assertTaskAccess(input.taskId, input.userId, input.role);
-  const rows = await attachmentRepo.listByTaskId(input.taskId);
 
-  return rows.map(convertToPublicMediaAttachment);
+
+export async function listProductImages(input: {
+  productId: string;
+  userId: string;
+  role: string;
+}) {
+  await assertProductAccess(
+    input.productId,
+    input.userId,
+    input.role
+  );
+
+  const rows = await mediaRepo.listByProductId(input.productId);
+
+return rows.map(convertToPublicProductImage);
 }

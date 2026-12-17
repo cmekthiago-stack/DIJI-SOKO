@@ -2,11 +2,17 @@ import { config } from 'dotenv';
 import express from 'express';
 import { resolve } from 'node:path';
 import { httpLogger, successResponse, AppError, errorHandler, logger, requireGatewaySecret } from 'shared';
-import attachmentRoutes from './routes/media.routes';
+import mediaRoutes from './routes/media.routes';
 import { initKafka } from './kafka';
 
 
 config({ path: resolve(process.cwd(), '../.env') });
+console.log("Storage config present:", {
+  bucket: Boolean(process.env.STORAGE_BUCKET),
+  endpoint: Boolean(process.env.AWS_ENDPOINT_URL_S3),
+  accessKey: Boolean(process.env.AWS_ACCESS_KEY_ID),
+  secretKey: Boolean(process.env.AWS_SECRET_ACCESS_KEY),
+});
 
 console.log("Working directory:", process.cwd());
 
@@ -19,7 +25,7 @@ const app = express();
 
 app.use(httpLogger)
 
-app.use("/tasks", requireGatewaySecret, attachmentRoutes);
+app.use("/tasks", requireGatewaySecret, mediaRoutes);
 
 app.get("/health", (_req, res)=>{
   successResponse(res, {service : "media-service"})

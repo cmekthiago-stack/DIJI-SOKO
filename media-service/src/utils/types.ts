@@ -1,6 +1,6 @@
-export type Attachment = { 
+export type ProductImage = {
   id: string;
-  task_id: string;
+  product_id: string;
   image_url: string;
   public_id: string;
   uploaded_by: string;

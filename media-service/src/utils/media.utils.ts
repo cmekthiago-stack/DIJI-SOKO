@@ -1,15 +1,13 @@
-import { Attachment } from "./types";
 
+import { ProductImage } from "./types";
 
-
-export function convertToPublicMediaAttachment(attachment: Attachment){
-return {
-  id: attachment.id,
-  taskId: attachment.task_id,
-  imageUrl: attachment.image_url,
-  PublicId: attachment.public_id,
-  uploadedBy: attachment.uploaded_by,
-  createdAt: attachment.created_at
+export function convertToPublicProductImage(image: ProductImage) {
+  return {
+    id: image.id,
+    productId: image.product_id,
+    imageUrl: image.image_url,
+    publicId: image.public_id,
+    uploadedBy: image.uploaded_by,
+    createdAt: image.created_at,
   };
 }
- 

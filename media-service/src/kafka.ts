@@ -1,25 +1,28 @@
-import { createProducer, publishJsonSafe, TOPICS } from "shared"
+
+import { createProducer, publishJsonSafe, TOPICS } from "shared";
+import { randomUUID } from "node:crypto";
 
 let producer: Awaited<ReturnType<typeof createProducer>> | null = null;
 
-export async function initKafka(){
-  producer = await createProducer("Media-service")
+export async function initKafka() {
+  producer = await createProducer("media-service");
 }
 
-export async function publishAttachmentEvent(
-  taskId: string,
+export async function publishProductImageEvent(
+  productId: string,
   userId: string
 ) {
   await publishJsonSafe(
     producer,
     TOPICS.MEDIA_EVENTS,
     {
-      eventType: "attachment.uploaded",
-      taskId,
+      eventId: randomUUID(),
+      eventType: "product.image.uploaded",
+      productId,
       userId,
-      message: "Attachmentuploaded",
+      message: "Product image uploaded",
       timestamp: new Date().toISOString(),
     },
-    taskId,
-  )
+    productId
+  );
 }

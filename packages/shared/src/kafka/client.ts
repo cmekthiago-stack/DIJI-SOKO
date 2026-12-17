@@ -1,5 +1,4 @@
 import { Kafka, logLevel, type KafkaConfig } from 'kafkajs';
-import { boolean } from "zod";
 
 export function createKafkaClient(
   clientId: string,

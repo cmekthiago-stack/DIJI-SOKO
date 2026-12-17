@@ -60,20 +60,29 @@ const workflowProxy =   createProxyMiddleware({
     changeOrigin: true,
     pathRewrite: (currentPath) => `/tasks${currentPath}`
   })
+
 const mediaProxy = createProxyMiddleware({
   target: MEDIA_SERVICE_URL,
   changeOrigin: true,
-  pathRewrite: (path) => `/tasks${path}`
-})
+  pathRewrite: (path) => `/tasks/products${path}`
+});
+
+// Product image requests go to Media Service.
+// /products/:productId/images
+// becomes /tasks/products/:productId/images
+app.use('/products', gatewayAuth, (req, res, next) => {
+  console.log("MEDIA PROXY HIT:", req.method, req.originalUrl, req.url);
+  return mediaProxy(req, res, next);
+});
+
 app.use('/tasks', gatewayAuth, (req, res, next) => {
-  if(req.path.includes('/attachments')) {
-    return mediaProxy(req, res, next)
+  if (req.path.includes('/workflows')) {
+    return workflowProxy(req, res, next);
   }
-  if(req.path.includes('/workflows')) {
-    return workflowProxy(req, res, next)
-  }
-  return taskProxy(req, res, next)
-  })
+
+  return taskProxy(req, res, next);
+});
+
 app.use((req, res, next) => {
   next(new AppError('Route not found', 404));
 });
