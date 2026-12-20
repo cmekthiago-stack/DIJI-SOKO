@@ -54,8 +54,19 @@ export async function startOutboxWorker(): Promise<void> {
           );
         }
       }
-    } catch (error) {
-      logger.error({ error }, "Outbox worker encountered an error");
+        } catch (error) {
+      logger.error(
+        {
+          error: error instanceof Error
+            ? {
+                message: error.message,
+                stack: error.stack,
+              }
+            : String(error),
+        },
+        "Outbox worker encountered an error"
+      );
+
       await sleep(5000);
     }
   }

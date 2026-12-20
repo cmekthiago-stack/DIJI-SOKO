@@ -15,6 +15,7 @@
     "dev:task": "npm run dev -w task-service",
     "dev:media": "npm run dev -w media-service",
     "dev:workflow": "npm run dev -w workflow-service",
+    "dev:order": "npm run dev -w order-service",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "kafka:up": "docker compose -f docker/docker-compose.yml up -d",
     "kafka:down": "docker compose -f docker/docker-compose.yml down",

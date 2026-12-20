@@ -67,6 +67,26 @@ const rbacRules: RbacRule[] = [
     path: "/tasks/:id",
     roles: ["USER", "ADMIN"],
   },
+  {
+  method: "POST",
+  path: "/orders",
+  roles: ["USER", "ADMIN"],
+},
+{
+  method: "GET",
+  path: "/orders",
+  roles: ["USER", "ADMIN"],
+},
+{
+  method: "GET",
+  path: "/orders/:id",
+  roles: ["USER", "ADMIN"],
+},
+{
+  method: "PATCH",
+  path: "/orders/:id/cancel",
+  roles: ["USER", "ADMIN"],
+},
 ];
 
 function matchPath(pattern: string, actual: string): boolean{

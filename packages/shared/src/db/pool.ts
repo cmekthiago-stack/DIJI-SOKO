@@ -32,24 +32,28 @@ export async function withTransaction<T>(
   callback: (client: PoolClient) => Promise<T>
 ): Promise<T> {
   const client = await getPool().connect();
+  let broken = false;
+
+  const onError = (err: Error) => {
+    broken = true;
+    console.error('DB client error:', err.message);
+  };
+  client.on('error', onError);
 
   try {
-    await client.query("BEGIN");
-
+    await client.query('BEGIN');
     const result = await callback(client);
-
-    await client.query("COMMIT");
-
+    await client.query('COMMIT');
     return result;
   } catch (error) {
     try {
-      await client.query("ROLLBACK");
+      await client.query('ROLLBACK');
     } catch {
-      // Preserve the original transaction error.
+      broken = true; // rollback failed, so the connection is dead
     }
-
     throw error;
   } finally {
-    client.release();
+    client.removeListener('error', onError);
+    client.release(broken ? true : undefined);
   }
 }

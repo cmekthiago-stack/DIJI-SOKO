@@ -21,6 +21,7 @@ const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL || 'http://localhost:3001'
 const TASK_SERVICE_URL = process.env.TASK_SERVICE_URL|| 'http://localhost:3002';
 const MEDIA_SERVICE_URL = process.env.MEDIA_SERVICE_URL || 'http://localhost:3003';
 const WORKFLOW_SERVICE_URL = process.env.WORKFLOW_SERVICE_URL || 'http://localhost:3004';
+const ORDER_SERVICE_URL = process.env.ORDER_SERVICE_URL || 'http://localhost:3005';
 
 const app = express();
 
@@ -55,6 +56,17 @@ const taskProxy =   createProxyMiddleware({
     changeOrigin: true,
     pathRewrite: (currentPath) => `/tasks${currentPath}`
   })
+
+const orderProxy = createProxyMiddleware({
+  target: ORDER_SERVICE_URL,
+  changeOrigin: true,
+  pathRewrite: (currentPath) => `/orders${currentPath}`
+});
+const paymentProxy = createProxyMiddleware({
+  target: ORDER_SERVICE_URL,
+  changeOrigin: true,
+  pathRewrite: (currentPath) => `/payments${currentPath}`
+});
 const workflowProxy =   createProxyMiddleware({
     target: WORKFLOW_SERVICE_URL,
     changeOrigin: true,
@@ -82,6 +94,9 @@ app.use('/tasks', gatewayAuth, (req, res, next) => {
 
   return taskProxy(req, res, next);
 });
+
+app.use('/orders', gatewayAuth, orderProxy);
+app.use('/payments', gatewayAuth, paymentProxy);
 
 app.use((req, res, next) => {
   next(new AppError('Route not found', 404));

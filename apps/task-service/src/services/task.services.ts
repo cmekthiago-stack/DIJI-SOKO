@@ -24,17 +24,18 @@ export async function listTasks(userId: string, role: string){
   return tasks.map(convertToPublicTask)
 }
 
-export async function getSingleTask(id: string, userId: string, role: string){
-  const task = await taskRepository.findSingleTaskById(id)
+export async function getSingleTask(
+  id: string,
+  userId: string,
+  role: string
+) {
+  const task = await taskRepository.findSingleTaskById(id);
 
-  if(!task){
-    throw new AppError("Task not found", 404)
+  if (!task) {
+    throw new AppError("Product not found", 404);
   }
 
-  if(role !== "ADMIN" && task.seller_id !== userId){
-    throw new AppError("Forbidden", 403)
-  }
-  return convertToPublicTask(task)
+  return convertToPublicTask(task);
 }
 
 export async function deleteSingleTask(

@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { validateBody } from "shared";
+import { initiatePaymentSchema } from "../schemas/order.schemas";
+import * as paymentController from "../controllers/payment.controller";
+
+const router = Router();
+
+router.post(
+  "/orders/:id/stk-push",
+  validateBody(initiatePaymentSchema),
+  paymentController.initiateOrderPayment
+);
+
+export default router;
