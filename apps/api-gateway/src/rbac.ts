@@ -28,6 +28,16 @@ const rbacRules: RbacRule[] = [
     roles: ["USER", "ADMIN"],
   },
   {
+  method: "POST",
+  path: "/auth/seller-verification",
+  roles: ["USER", "ADMIN"],
+},
+{
+  method: "GET",
+  path: "/auth/seller-verification/me",
+  roles: ["USER", "ADMIN"],
+},
+  {
     method: "POST",
     path: "/tasks",
     roles: ["USER", "ADMIN"],
@@ -86,6 +96,26 @@ const rbacRules: RbacRule[] = [
   method: "PATCH",
   path: "/orders/:id/cancel",
   roles: ["USER", "ADMIN"],
+},
+{
+  method: "POST",
+  path: "/payments/orders/:id/stk-push",
+  roles: ["USER", "ADMIN"],
+  },
+  {
+  method: "GET",
+  path: "/payments/orders/:id/status",
+  roles: ["USER", "ADMIN"],
+},
+{
+  method: "GET",
+  path: "/auth/seller-verifications/pending",
+  roles: ["ADMIN"],
+},
+{
+  method: "PATCH",
+  path: "/auth/seller-verifications/:id/review",
+  roles: ["ADMIN"],
 },
 ];
 

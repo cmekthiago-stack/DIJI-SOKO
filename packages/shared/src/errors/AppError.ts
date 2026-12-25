@@ -1,5 +1,3 @@
-
-
 export class AppError extends Error {
   readonly statusCode: number;
   readonly isOperational: boolean;

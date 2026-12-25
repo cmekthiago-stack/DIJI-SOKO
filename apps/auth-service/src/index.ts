@@ -3,6 +3,8 @@ import {resolve} from "node:path";
 import {config} from 'dotenv';
 import { AppError, httpLogger, errorHandler, successResponse, logger, requireGatewaySecret } from "shared";
 import  authRoutes from './routes/auth.routes';
+import sellerVerificationRoutes from "./routes/seller-verification.routes";
+import adminVerificationRoutes from "./routes/admin-verification.routes";
 
 config({path: resolve(process.cwd(), ".env")});
 config({path: resolve(process.cwd(), "../../.env")});
@@ -18,6 +20,8 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/auth", requireGatewaySecret, authRoutes);
+app.use("/auth", requireGatewaySecret, adminVerificationRoutes);
+app.use("/auth", requireGatewaySecret, sellerVerificationRoutes);
 
 app.use((_req, _res, next) => {
   next(new AppError("Route not found", 404));

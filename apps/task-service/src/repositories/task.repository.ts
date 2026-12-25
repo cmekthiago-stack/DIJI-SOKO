@@ -4,6 +4,23 @@ import { patchTaskInput, createTaskInput } from "../schemas/task.schemas";
 import { getPool, withTransaction, TOPICS } from "shared";
 import { createOutboxEvent } from "./outbox.repository";
 
+export async function isSellerVerified(
+  sellerId: string
+): Promise<boolean> {
+  const result = await getPool().query(
+    `
+    SELECT status
+    FROM seller_verifications
+    WHERE seller_id = $1
+    ORDER BY submitted_at DESC
+    LIMIT 1
+    `,
+    [sellerId]
+  );
+
+  return result.rows[0]?.status === "VERIFIED";
+}
+
 export async function createTask(input: {
   product: createTaskInput;
   sellerId: string;

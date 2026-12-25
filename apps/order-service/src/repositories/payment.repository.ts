@@ -349,3 +349,22 @@ export async function markPaymentForReconciliation(
     [paymentId]
   );
 }
+
+export async function findPaymentByOrderId(
+  orderId: string
+): Promise<Payment | null> {
+  const pool = getPool();
+
+  const result = await pool.query<Payment>(
+    `
+    SELECT *
+    FROM payments
+    WHERE order_id = $1
+    ORDER BY created_at DESC
+    LIMIT 1
+    `,
+    [orderId]
+  );
+
+  return result.rows[0] ?? null;
+}

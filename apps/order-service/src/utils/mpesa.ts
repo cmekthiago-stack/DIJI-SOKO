@@ -1,4 +1,3 @@
-
 import axios from "axios";
 import { AppError } from "shared";
 
@@ -188,26 +187,87 @@ export async function initiateStkPush(
     );
 
     return response.data;
-      } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          if (error.response) {
-            // Safaricom returned an HTTP response.
-            throw new MpesaRequestError(
-              "Safaricom rejected or could not process the STK request",
-              false
-            );
-          }
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        const outcomeUnknown =
+          error.response.status >= 500 ||
+          error.response.status === 408;
 
-          // No response: the request outcome is uncertain.
-            throw new MpesaRequestError(
-              "M-Pesa request outcome is unknown",
-              true
-            );
-          }
+        throw new MpesaRequestError(
+          outcomeUnknown
+            ? "M-Pesa request outcome is uncertain"
+            : "Safaricom rejected the STK request",
+          outcomeUnknown
+        );
+      }
+
+      // No response: the request outcome is uncertain.
+      throw new MpesaRequestError(
+        "M-Pesa request outcome is unknown",
+        true
+      );
+    }
 
     // Unexpected errors are treated as uncertain.
     throw new MpesaRequestError(
       "Unexpected error during M-Pesa request",
+      true
+    );
+  }
+}
+
+export type MpesaStkQueryResponse = {
+  ResponseCode: string;
+  ResponseDescription: string;
+  MerchantRequestID: string;
+  CheckoutRequestID: string;
+  ResultCode?: string;
+  ResultDesc?: string;
+};
+
+export async function queryStkPush(
+  checkoutRequestId: string
+): Promise<MpesaStkQueryResponse> {
+  if (process.env.MPESA_ENVIRONMENT !== "sandbox") {
+    throw new AppError("Only M-Pesa sandbox is enabled", 400);
+  }
+
+  if (!checkoutRequestId.trim()) {
+    throw new AppError("Checkout request ID is required", 400);
+  }
+
+  const shortcode = getRequiredEnv("MPESA_SHORTCODE");
+  const passkey = getRequiredEnv("MPESA_PASSKEY");
+  const timestamp = getNairobiTimestamp();
+
+  const password = Buffer.from(
+    `${shortcode}${passkey}${timestamp}`
+  ).toString("base64");
+
+  const accessToken = await getAccessToken();
+
+  try {
+    const response = await axios.post<MpesaStkQueryResponse>(
+      `${DARAJA_BASE_URL}/mpesa/stkpushquery/v1/query`,
+      {
+        BusinessShortCode: shortcode,
+        Password: password,
+        Timestamp: timestamp,
+        CheckoutRequestID: checkoutRequestId,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        timeout: 20000,
+      }
+    );
+    return response.data;
+  } catch {
+    throw new MpesaRequestError(
+      "Unable to confirm the M-Pesa transaction status",
       true
     );
   }

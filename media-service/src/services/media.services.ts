@@ -39,7 +39,7 @@ export async function uploadProductImage(input: {
 
   const uploaded = await uploadBuffer(
     input.file.buffer,
-    input.file.mimetype as "image/jpeg"
+    input.file.mimetype
   );
 
   const image = await mediaRepo.createProductImage({
@@ -49,24 +49,23 @@ export async function uploadProductImage(input: {
     uploadedBy: input.userId,
   });
 
-await publishProductImageEvent(input.productId, input.userId);
+  await publishProductImageEvent(input.productId, input.userId);
 
   return convertToPublicProductImage(image);
 }
-
 
 export async function listProductImages(input: {
   productId: string;
   userId: string;
   role: string;
 }) {
-  await assertProductAccess(
-    input.productId,
-    input.userId,
-    input.role
-  );
+  const product = await mediaRepo.findProductAccess(input.productId);
+
+  if (!product) {
+    throw new AppError("Product not found", 404);
+  }
 
   const rows = await mediaRepo.listByProductId(input.productId);
 
-return rows.map(convertToPublicProductImage);
+  return rows.map(convertToPublicProductImage);
 }

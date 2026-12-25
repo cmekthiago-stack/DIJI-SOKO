@@ -253,36 +253,100 @@ export async function cancelOrder(
 
     return cancelledOrder.rows[0];
   });
-}export async function expirePendingOrders(): Promise<number> {
+}
+
+export async function expirePendingOrders(): Promise<number> {
   return withTransaction(async (client) => {
-    const result = await client.query(
+    let expiredCount = 0;
+
+    // 1. Find products with expired pending orders.
+    const candidates = await client.query<{
+      product_id: string;
+    }>(
       `
-      WITH expired_orders AS (
-        UPDATE orders
-        SET status = 'EXPIRED',
-            updated_at = NOW()
-        WHERE status = 'PENDING'
-          AND expires_at <= NOW()
-        RETURNING product_id
-      )
-      UPDATE products
-      SET status = 'AVAILABLE',
-          updated_at = NOW()
-      WHERE id IN (
-        SELECT product_id
-        FROM expired_orders
-      )
-        AND status = 'RESERVED'
-        AND NOT EXISTS (
-          SELECT 1
-          FROM orders
-          WHERE orders.product_id = products.id
-            AND orders.status IN ('PENDING', 'CONFIRMED')
-            AND orders.expires_at > NOW()
-        )
+      SELECT DISTINCT product_id
+      FROM orders
+      WHERE status = 'PENDING'
+        AND expires_at <= NOW()
+      ORDER BY product_id
       `
     );
 
-    return result.rowCount ?? 0;
+    // 2. Process products in a consistent locking order.
+    for (const candidate of candidates.rows) {
+      // Lock the product first.
+      // Skip products currently being processed elsewhere.
+      const productResult = await client.query<{
+        id: string;
+      }>(
+        `
+        SELECT id
+        FROM products
+        WHERE id = $1
+        FOR UPDATE SKIP LOCKED
+        `,
+        [candidate.product_id]
+      );
+
+      if (!productResult.rows[0]) {
+        continue;
+      }
+
+      // 3. Lock expired orders belonging to this product.
+      const orderResult = await client.query<{
+        id: string;
+      }>(
+        `
+        SELECT id
+        FROM orders
+        WHERE product_id = $1
+          AND status = 'PENDING'
+          AND expires_at <= NOW()
+        FOR UPDATE SKIP LOCKED
+        `,
+        [candidate.product_id]
+      );
+
+      const orderIds = orderResult.rows.map((order) => order.id);
+
+      if (orderIds.length === 0) {
+        continue;
+      }
+
+      // 4. Mark expired orders.
+      const updateResult = await client.query(
+        `
+        UPDATE orders
+        SET status = 'EXPIRED',
+            updated_at = NOW()
+        WHERE id = ANY($1::uuid[])
+          AND status = 'PENDING'
+          AND expires_at <= NOW()
+        `,
+        [orderIds]
+      );
+
+      expiredCount += updateResult.rowCount ?? 0;
+
+      // 5. Release the product only if no active order remains.
+      await client.query(
+        `
+        UPDATE products
+        SET status = 'AVAILABLE',
+            updated_at = NOW()
+        WHERE id = $1
+          AND status = 'RESERVED'
+          AND NOT EXISTS (
+            SELECT 1
+            FROM orders
+            WHERE orders.product_id = products.id
+              AND orders.status IN ('PENDING', 'CONFIRMED')
+          )
+        `,
+        [candidate.product_id]
+      );
+    }
+
+    return expiredCount;
   });
 }

@@ -40,12 +40,42 @@ export async function handleMpesaCallback(
 
       for (const item of items) {
         if (item.Name === "Amount") {
-          amount = Number(item.Value);
+          const parsedAmount = Number(item.Value);
+
+          if (
+            typeof item.Value !== "number" ||
+            !Number.isFinite(parsedAmount) ||
+            parsedAmount <= 0
+          ) {
+            throw new AppError(
+              "Invalid M-Pesa payment amount",
+              400
+            );
+          }
+
+          amount = parsedAmount;
         }
 
         if (item.Name === "MpesaReceiptNumber") {
-          receiptNumber = String(item.Value);
+          if (
+            typeof item.Value !== "string" ||
+            !item.Value.trim()
+          ) {
+            throw new AppError(
+              "Invalid M-Pesa receipt number",
+              400
+            );
+          }
+
+          receiptNumber = item.Value.trim();
         }
+      }
+
+      if (amount === undefined || receiptNumber === undefined) {
+        throw new AppError(
+          "Missing amount or receipt number in M-Pesa callback",
+          400
+        );
       }
     }
 

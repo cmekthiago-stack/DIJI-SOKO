@@ -10,5 +10,9 @@ router.post(
   validateBody(initiatePaymentSchema),
   paymentController.initiateOrderPayment
 );
+router.get(
+  "/orders/:id/status",
+  paymentController.checkOrderPaymentStatus
+);
 
 export default router;

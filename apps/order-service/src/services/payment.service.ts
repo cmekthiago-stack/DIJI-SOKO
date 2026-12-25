@@ -1,4 +1,4 @@
-
+import { queryStkPush } from "../utils/mpesa";
 import { AppError } from "shared";
 import * as orderRepository from "../repositories/order.repository";
 import * as paymentRepository from "../repositories/payment.repository";
@@ -64,15 +64,25 @@ export async function initiateOrderPayment(input: {
     throw error;
   }
 
-    if (
-      stkResponse.ResponseCode !== "0" ||
-      !stkResponse.CheckoutRequestID
-    ) {
-      throw new AppError(
-        "M-Pesa did not accept the payment request",
-        502
-      );
-    }
+ if (stkResponse.ResponseCode !== "0") {
+  await paymentRepository.markPaymentFailed(payment.id);
+
+  throw new AppError(
+    "M-Pesa did not accept the payment request",
+    502
+  );
+}
+
+if (!stkResponse.CheckoutRequestID) {
+  await paymentRepository.markPaymentForReconciliation(
+    payment.id
+  );
+
+  throw new AppError(
+    "M-Pesa accepted the request but returned no checkout ID. Payment requires reconciliation.",
+    502
+  );
+}
 
     // Connect the M-Pesa request to our payment record.
     const updatedPayment =
@@ -87,3 +97,81 @@ export async function initiateOrderPayment(input: {
       customerMessage: stkResponse.CustomerMessage,
     };
   }
+export async function checkOrderPaymentStatus(input: {
+  orderId: string;
+  buyerId: string;
+}) {
+  const order = await orderRepository.findOrderById(input.orderId);
+
+  if (!order) {
+    throw new AppError("Order not found", 404);
+  }
+
+  if (order.buyer_id !== input.buyerId) {
+    throw new AppError("You cannot view this payment", 403);
+  }
+
+  const payment = await paymentRepository.findPaymentByOrderId(
+    order.id
+  );
+
+  if (!payment) {
+    throw new AppError("No payment found for this order", 404);
+  }
+
+  if (!payment.checkout_request_id) {
+    return {
+      payment,
+      queryResult: null,
+      message: "No M-Pesa checkout request ID is available yet.",
+    };
+  }
+
+  if (
+    payment.status === "SUCCESS" ||
+    payment.status === "FAILED" ||
+    payment.status === "CANCELLED" ||
+    payment.status === "RECONCILIATION_REQUIRED"
+  ) {
+    return {
+      payment,
+      queryResult: null,
+      message:
+        payment.status === "RECONCILIATION_REQUIRED"
+          ? "This payment requires reconciliation before further processing."
+          : "This payment already has a final status.",
+    };
+  }
+
+  const queryResult = await queryStkPush(
+  payment.checkout_request_id
+);
+
+// Reconcile the confirmed no-response result.
+if (
+  queryResult.ResponseCode === "0" &&
+  queryResult.ResultCode === "1037"
+) {
+  await paymentRepository.processMpesaCallback({
+    checkoutRequestId: payment.checkout_request_id,
+    resultCode: 1037,
+  });
+
+  const updatedPayment =
+    await paymentRepository.findPaymentByOrderId(order.id);
+
+  return {
+    payment: updatedPayment,
+    queryResult,
+    message:
+      "Safaricom confirmed that the customer did not respond. Payment reconciliation completed.",
+  };
+}
+
+return {
+  payment,
+  queryResult,
+  message:
+    "M-Pesa status checked. Awaiting callback or further reconciliation.",
+};
+}

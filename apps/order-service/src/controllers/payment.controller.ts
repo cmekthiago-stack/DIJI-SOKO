@@ -32,3 +32,22 @@ export async function initiateOrderPayment(
     next(error);
   }
 }
+export async function checkOrderPaymentStatus(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const buyerId = requireIdentity(req);
+    const orderId = String(req.params.id);
+
+    const result = await paymentService.checkOrderPaymentStatus({
+      orderId,
+      buyerId,
+    });
+
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}

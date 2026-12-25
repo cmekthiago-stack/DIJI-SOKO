@@ -7,6 +7,15 @@ export async function createTask(
   input: createTaskInput,
   userId: string
 ) {
+  const isVerified = await taskRepository.isSellerVerified(userId);
+
+  if (!isVerified) {
+    throw new AppError(
+      "Seller verification is required before listing products",
+      403
+    );
+  }
+
   const newlyCreatedTask = await taskRepository.createTask({
     product: input,
     sellerId: userId
