@@ -93,6 +93,21 @@ const rbacRules: RbacRule[] = [
   roles: ["USER", "ADMIN"],
 },
 {
+  method: "GET",
+  path: "/orders/:id/fulfillment",
+  roles: ["USER"],
+},
+{
+  method: "PATCH",
+  path: "/orders/:id/fulfillment",
+  roles: ["USER"],
+},
+{
+  method: "POST",
+  path: "/orders/:id/fulfillment/confirm",
+  roles: ["USER"],
+},
+{
   method: "PATCH",
   path: "/orders/:id/cancel",
   roles: ["USER", "ADMIN"],

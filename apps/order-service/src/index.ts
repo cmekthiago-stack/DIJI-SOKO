@@ -15,6 +15,7 @@ import paymentRoutes from "./routes/payment.routes";
 import { expirePendingOrders } from "./repositories/order.repository";
 import mpesaCallbackRoutes from "./routes/mpesa-callback.routes";
 import reconciliationRoutes from "./routes/reconciliation.routes";
+import fulfillmentRoutes from "./routes/fulfillment.routes";
 
 config({ path: resolve(process.cwd(), ".env") });
 config({ path: resolve(process.cwd(), "../../.env") });
@@ -47,7 +48,9 @@ app.get("/health", (_req, res) => {
 app.use("/mpesa", mpesaCallbackRoutes);
 
 // Protected marketplace routes
+// Protected marketplace routes
 app.use("/orders", requireGatewaySecret, orderRoutes);
+app.use("/orders", requireGatewaySecret, fulfillmentRoutes);
 app.use("/payments", requireGatewaySecret, paymentRoutes);
 app.use(
   "/admin/reconciliation",

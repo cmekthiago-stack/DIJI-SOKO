@@ -68,12 +68,6 @@ const paymentProxy = createProxyMiddleware({
   pathRewrite: (currentPath) => `/payments${currentPath}`
 });
 
-const reconciliationProxy = createProxyMiddleware({
-  target: ORDER_SERVICE_URL,
-  changeOrigin: true,
-  pathRewrite: (currentPath) =>
-    `/admin/reconciliation${currentPath}`
-});
 const workflowProxy =   createProxyMiddleware({
     target: WORKFLOW_SERVICE_URL,
     changeOrigin: true,
@@ -104,11 +98,6 @@ app.use('/tasks', gatewayAuth, (req, res, next) => {
 
 app.use('/orders', gatewayAuth, orderProxy);
 app.use('/payments', gatewayAuth, paymentProxy);
-app.use(
-  '/admin/reconciliation',
-  gatewayAuth,
-  reconciliationProxy
-);
 
 app.use((req, res, next) => {
   next(new AppError('Route not found', 404));

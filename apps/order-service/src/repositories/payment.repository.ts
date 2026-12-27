@@ -224,7 +224,7 @@ export async function processMpesaCallback(
       throw new AppError("Payment not found", 404);
     }
 
-        // Preserve evidence from successful callbacks received after
+    // Preserve evidence from successful callbacks received after
     // a payment has already entered reconciliation.
     if (payment.status === "RECONCILIATION_REQUIRED") {
       // Do not change the reconciliation status for unsuccessful callbacks.
@@ -382,6 +382,47 @@ export async function processMpesaCallback(
       `,
       [order.id]
     );
+    // Create the initial fulfillment record.
+    const fulfillmentResult = await client.query<{ id: string }>(
+      `
+      INSERT INTO order_fulfillment (
+        order_id,
+        status
+      )
+      VALUES ($1, 'AWAITING_SELLER')
+      ON CONFLICT (order_id) DO NOTHING
+      RETURNING id
+      `,
+      [order.id]
+    );
+
+    // Record the initial system-generated fulfillment event.
+    if (fulfillmentResult.rows[0]) {
+      await client.query(
+        `
+        INSERT INTO order_fulfillment_history (
+          fulfillment_id,
+          previous_status,
+          new_status,
+          actor_type,
+          changed_by,
+          notes
+        )
+        VALUES (
+          $1,
+          NULL,
+          'AWAITING_SELLER',
+          'SYSTEM',
+          NULL,
+          $2
+        )
+        `,
+        [
+          fulfillmentResult.rows[0].id,
+          'Fulfillment automatically created after successful payment.'
+        ]
+      );
+    }
   });
 }
 export async function markPaymentFailed(
