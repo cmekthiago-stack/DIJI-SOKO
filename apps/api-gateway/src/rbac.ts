@@ -117,6 +117,21 @@ const rbacRules: RbacRule[] = [
   path: "/auth/seller-verifications/:id/review",
   roles: ["ADMIN"],
 },
+{
+  method: "GET",
+  path: "/admin/reconciliation",
+  roles: ["ADMIN"],
+},
+{
+  method: "GET",
+  path: "/admin/reconciliation/:id",
+  roles: ["ADMIN"],
+},
+{
+  method: "POST",
+  path: "/admin/reconciliation/:id/decisions",
+  roles: ["ADMIN"],
+},
 ];
 
 function matchPath(pattern: string, actual: string): boolean{

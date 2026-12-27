@@ -14,6 +14,7 @@ import orderRoutes from "./routes/order.routes";
 import paymentRoutes from "./routes/payment.routes";
 import { expirePendingOrders } from "./repositories/order.repository";
 import mpesaCallbackRoutes from "./routes/mpesa-callback.routes";
+import reconciliationRoutes from "./routes/reconciliation.routes";
 
 config({ path: resolve(process.cwd(), ".env") });
 config({ path: resolve(process.cwd(), "../../.env") });
@@ -48,6 +49,11 @@ app.use("/mpesa", mpesaCallbackRoutes);
 // Protected marketplace routes
 app.use("/orders", requireGatewaySecret, orderRoutes);
 app.use("/payments", requireGatewaySecret, paymentRoutes);
+app.use(
+  "/admin/reconciliation",
+  requireGatewaySecret,
+  reconciliationRoutes
+);
 app.use((_req, _res, next) => {
   next(new AppError("Route not found", 404));
 });

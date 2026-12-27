@@ -152,10 +152,10 @@ if (
   queryResult.ResponseCode === "0" &&
   queryResult.ResultCode === "1037"
 ) {
-  await paymentRepository.processMpesaCallback({
-    checkoutRequestId: payment.checkout_request_id,
-    resultCode: 1037,
-  });
+    await paymentRepository.markCheckoutPaymentForReconciliation(
+    payment.id,
+    payment.checkout_request_id
+  );
 
   const updatedPayment =
     await paymentRepository.findPaymentByOrderId(order.id);
@@ -164,7 +164,7 @@ if (
     payment: updatedPayment,
     queryResult,
     message:
-      "Safaricom confirmed that the customer did not respond. Payment reconciliation completed.",
+      "Safaricom reported no customer response. The payment has been flagged for reconciliation and requires further review.",
   };
 }
 

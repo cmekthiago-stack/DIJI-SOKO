@@ -224,7 +224,64 @@ export async function processMpesaCallback(
       throw new AppError("Payment not found", 404);
     }
 
-    // Ignore callbacks already processed.
+        // Preserve evidence from successful callbacks received after
+    // a payment has already entered reconciliation.
+    if (payment.status === "RECONCILIATION_REQUIRED") {
+      // Do not change the reconciliation status for unsuccessful callbacks.
+      if (callback.resultCode !== 0) {
+        return;
+      }
+
+      // Verify payment amount.
+      if (
+        callback.amount === undefined ||
+        Number(payment.amount) !== callback.amount
+      ) {
+        throw new AppError("Payment amount does not match", 409);
+      }
+
+      // Verify receipt number.
+      if (!callback.receiptNumber?.trim()) {
+        throw new AppError("Missing M-Pesa receipt number", 400);
+      }
+
+      // Save the receipt without overwriting an existing receipt.
+      const receiptResult = await client.query(
+        `
+        UPDATE payments
+        SET provider_reference = COALESCE(provider_reference, $1),
+            updated_at = NOW()
+        WHERE id = $2
+          AND (
+            provider_reference IS NULL
+            OR provider_reference = $1
+          )
+        RETURNING id
+        `,
+        [callback.receiptNumber.trim(), payment.id]
+      );
+
+      if (receiptResult.rows.length === 0) {
+        throw new AppError(
+          "Conflicting M-Pesa receipt for reconciliation payment",
+          409
+        );
+      }
+
+      // Ensure that the reconciliation case exists.
+      await client.query(
+        `
+        INSERT INTO payment_reconciliation_cases (payment_id)
+        VALUES ($1)
+        ON CONFLICT (payment_id) DO NOTHING
+        `,
+        [payment.id]
+      );
+
+      return;
+    }
+
+    // Ignore other callbacks already processed.
     if (payment.status !== "PENDING") {
       return;
     }
@@ -276,16 +333,28 @@ export async function processMpesaCallback(
 
     // Payment succeeded, but the order cannot be confirmed.
     if (!isOrderValid) {
-      await client.query(
+      const reconciliationResult = await client.query(
         `
         UPDATE payments
         SET status = 'RECONCILIATION_REQUIRED',
             provider_reference = $1,
             updated_at = NOW()
         WHERE id = $2
+        RETURNING id
         `,
         [callback.receiptNumber, payment.id]
       );
+
+      if (reconciliationResult.rows.length > 0) {
+        await client.query(
+          `
+          INSERT INTO payment_reconciliation_cases (payment_id)
+          VALUES ($1)
+          ON CONFLICT (payment_id) DO NOTHING
+          `,
+          [reconciliationResult.rows[0].id]
+        );
+      }
 
       return;
     }
@@ -335,19 +404,62 @@ export async function markPaymentFailed(
 export async function markPaymentForReconciliation(
   paymentId: string
 ): Promise<void> {
-  const pool = getPool();
+  await withTransaction(async (client) => {
+    const result = await client.query(
+      `
+      UPDATE payments
+      SET status = 'RECONCILIATION_REQUIRED',
+          updated_at = NOW()
+      WHERE id = $1
+        AND status = 'PENDING'
+        AND checkout_request_id IS NULL
+      RETURNING id
+      `,
+      [paymentId]
+    );
 
-  await pool.query(
-    `
-    UPDATE payments
-    SET status = 'RECONCILIATION_REQUIRED',
-        updated_at = NOW()
-    WHERE id = $1
-      AND status = 'PENDING'
-      AND checkout_request_id IS NULL
-    `,
-    [paymentId]
-  );
+    if (result.rows.length > 0) {
+      await client.query(
+        `
+        INSERT INTO payment_reconciliation_cases (payment_id)
+        VALUES ($1)
+        ON CONFLICT (payment_id) DO NOTHING
+        `,
+        [result.rows[0].id]
+      );
+    }
+  });
+}
+
+export async function markCheckoutPaymentForReconciliation(
+  paymentId: string,
+  checkoutRequestId: string
+): Promise<void> {
+  await withTransaction(async (client) => {
+    const result = await client.query(
+      `
+      UPDATE payments
+      SET status = 'RECONCILIATION_REQUIRED',
+          updated_at = NOW()
+      WHERE id = $1
+        AND checkout_request_id = $2
+        AND status = 'PENDING'
+      RETURNING id
+      `,
+      [paymentId, checkoutRequestId]
+    );
+
+    if (result.rows.length > 0) {
+      await client.query(
+        `
+        INSERT INTO payment_reconciliation_cases (payment_id)
+        VALUES ($1)
+        ON CONFLICT (payment_id) DO NOTHING
+        `,
+        [result.rows[0].id]
+      );
+    }
+  });
 }
 
 export async function findPaymentByOrderId(
